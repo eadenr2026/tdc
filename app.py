@@ -1,9 +1,10 @@
 import sqlite3
 
-from flask import Flask, render_template, request, redirect, url_for, session
+from flask import Flask, render_template, request, redirect, url_for, session, flash
 from models import init_db, find_user, club_clips, create_clip, DATABASE
-from models import create_user, find_all_clips
+from models import create_user, find_all_clips, votes, user_vote
 from werkzeug.security import generate_password_hash, check_password_hash
+
 import re
 app = Flask(__name__)
 
@@ -11,6 +12,7 @@ app.secret_key = "temporary-dev-key-change-me"
 
 init_db()
 club_clips()
+votes()
 
 # Route to TDC Home Page
 @app.route("/")
@@ -106,6 +108,17 @@ def tha_clipboard():
 
     return render_template("clipboard.html", clips=clips_with_embeds)
 
+# vote for a clip
+@app.route("/vote/<int:clip_id>", methods=["POST"])
+def vote(clip_id):
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+    try:
+        user_vote(session["user_id"], clip_id)
+        flash("Vote Counted!")
+    except sqlite3.IntegrityError:
+        flash("You already voted!")
+    return redirect(url_for("tha_clipboard"))
 # Run App in Debug Mode
 if __name__ == "__main__":
     app.run(debug=True)

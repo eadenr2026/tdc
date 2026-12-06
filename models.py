@@ -44,20 +44,26 @@ def find_user(username):
 def club_clips():
     connection = get_connection()
     cursor = connection.cursor()
-    cursor.execute("""CREATE TABLE IF NOT EXISTS club_clips (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, username VARCHAR(50) NOT NULL, url TEXT NOT NULL, FOREIGN KEY (user_id) REFERENCES user_accounts(id), FOREIGN KEY (username) REFERENCES user_accounts(username))""")
+    cursor.execute("""CREATE TABLE IF NOT EXISTS club_clips (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT, 
+                    user_id INTEGER NOT NULL, 
+                    username VARCHAR(50) NOT NULL, 
+                    url TEXT NOT NULL, 
+                    FOREIGN KEY (user_id) REFERENCES user_accounts(id), 
+                    FOREIGN KEY (username) REFERENCES user_accounts(username))""")
     connection.commit()
     connection.close()
 
 def create_clip(user_id, username, url):
     connection = get_connection()
     try:
-        with connection:  # saves on success, undoes on error
+        with connection:
             connection.execute(
                 "INSERT INTO club_clips (user_id, username, url) VALUES (?, ?, ?)",
                 (user_id, username, url)
             )
     finally:
-        connection.close()  # always runs, so a failure can't leave it locked
+        connection.close()
 
 def find_all_clips():
     connection = get_connection()
@@ -67,3 +73,25 @@ def find_all_clips():
     connection.close()
 
     return db_clips
+
+def votes():
+    connection = get_connection()
+    cursor = connection.cursor()
+    cursor.execute("""CREATE TABLE IF NOT EXISTS votes (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT, 
+                        user_id INTEGER UNIQUE NOT NULL, 
+                        clip_id INTEGER NOT NULL, 
+                        FOREIGN KEY (user_id) REFERENCES user_accounts(id), 
+                        FOREIGN KEY (clip_id) REFERENCES club_clips(id))""")
+    connection.commit()
+    connection.close()
+
+def user_vote(user_id, clip_id):
+    connection = get_connection()
+    try:
+        connection.execute("PRAGMA foreign_keys = ON")
+        with connection:
+            connection.execute("INSERT INTO votes (user_id, clip_id) VALUES (?, ?)",
+                               (user_id, clip_id))
+    finally:
+        connection.close()
