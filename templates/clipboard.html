@@ -60,6 +60,9 @@
       <div class="tdc-kicker">// Tha latest Community Clips
       </div>
       <h1 class="mb-4">Tha Clipboard.</h1>
+        {% for message in get_flashed_messages() %}
+            <p>{{ message }}</p>
+        {% endfor %}
         <div class="clips-grid">
             {% for clip in clips %}
                 <div class="clip-card">
@@ -69,6 +72,11 @@
                     <div style="text-align: center;">
                         <div class="video-wrapper">
                             <iframe src="{{ clip.embed_url }}" frameborder="0" allowfullscreen="true" scrolling="no" height="378" width="620"></iframe><br>
+                            {% if session.user_id %}
+                            <form action="{{ url_for('vote', clip_id=clip.id) }}" method="POST">
+                                <button type="submit" class="btn btn-tdc-gold btn-sm">Vote</button>
+                            </form>
+                            {% endif %}
                         </div>
                     </div>
                 </div>
