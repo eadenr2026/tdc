@@ -68,7 +68,13 @@ def create_clip(user_id, username, url):
 def find_all_clips():
     connection = get_connection()
     cursor = connection.cursor()
-    cursor.execute("SELECT * FROM club_clips")
+    cursor.execute("""SELECT club_clips.id, username, url, 
+                        COUNT(votes.id) AS vote_count
+                        FROM club_clips
+                        LEFT JOIN votes
+                        ON club_clips.id = votes.clip_id
+                        GROUP BY club_clips.id
+                        ORDER BY vote_count DESC""")
     db_clips = cursor.fetchall()
     connection.close()
 
