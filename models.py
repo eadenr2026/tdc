@@ -14,7 +14,8 @@ def init_db():
     cursor.execute("""CREATE TABLE IF NOT EXISTS user_accounts (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
                         username VARCHAR(50) UNIQUE NOT NULL,
-                        password_hash VARCHAR(255) NOT NULL)""")
+                        password_hash VARCHAR(255) NOT NULL, 
+                        bio TEXT)""")
     connection.commit()
     connection.close()
 
@@ -40,6 +41,25 @@ def find_user(username):
 
     return user
 
+# user accounts profile bio - read
+def user_bio(user_id):
+    connection = get_connection()
+    cursor = connection.cursor()
+    cursor.execute("SELECT bio FROM user_accounts WHERE id = ?", (user_id,))
+    bio = cursor.fetchone()
+    connection.close()
+    return bio
+
+def update_bio(user_id, bio):
+    connection = get_connection()
+    try:
+        with connection:
+            connection.execute("""UPDATE user_accounts 
+                                  SET bio = ?
+                                  WHERE id = ?""", (bio, user_id))
+    finally:
+        connection.close()
+
 # Clips table
 def club_clips():
     connection = get_connection()
@@ -64,6 +84,15 @@ def create_clip(user_id, username, url):
             )
     finally:
         connection.close()
+
+# user_clips - read
+def user_clips(user_id):
+    connection = get_connection()
+    cursor = connection.cursor()
+    cursor.execute("""SELECT url FROM club_clips WHERE user_id = ?""", (user_id,))
+    user_profile_clips = cursor.fetchall()
+    connection.close()
+    return user_profile_clips
 
 def find_all_clips():
     connection = get_connection()
@@ -101,3 +130,14 @@ def user_vote(user_id, clip_id):
                                (user_id, clip_id))
     finally:
         connection.close()
+
+def read_user_vote(user_id):
+    connection = get_connection()
+    cursor = connection.cursor()
+    cursor.execute("""SELECT url FROM votes
+                            JOIN club_clips
+                                ON votes.clip_id = club_clips.id
+                            WHERE votes.user_id = ?""", (user_id,))
+    profile_vote = cursor.fetchone()
+    connection.close()
+    return profile_vote
