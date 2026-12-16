@@ -65,7 +65,10 @@ def logout():
 # Route to Profile Page
 @app.route("/profile", methods=["GET", "POST"])
 def profile():
-    return render_template("profile.html")
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+    else:
+        return render_template("profile.html")
 
 
 
@@ -77,16 +80,16 @@ def upload_clip():
     elif request.method == "POST":
         url = request.form["create_clip"]
         user_id = session["user_id"]
-        username = session["username"]
 
         if "twitch.tv" in url and "/clip/" in url:
-            create_clip(user_id, username, url)
+            create_clip(user_id, url)
             return render_template("index.html")
         else:
             return render_template("submit.html")
     else:
         return render_template("submit.html")
 
+# Tha Clipboard
 @app.route("/clipboard", methods=["GET"])
 def tha_clipboard():
 
@@ -97,8 +100,7 @@ def tha_clipboard():
         clip_dict = dict(clip)
         ttv_clip_url = clip_dict["url"]
 
-        ttv_id1 = ttv_clip_url.rpartition("/")[2]
-        ttv_id2 = ttv_clip_url.rstrip("/").rpartition("/")[2]
+        ttv_id1 = ttv_clip_url.partition("?")[0].rstrip("/").rpartition("/")[2]
 
         clip_dict["embed_url"] = f"https://clips.twitch.tv/embed?clip={ttv_id1}&parent=127.0.0.1"
 

@@ -22,13 +22,14 @@ def init_db():
 # creates user accounts and stores hashed password to register in db
 def create_user(username, password_hash):
     connection = get_connection()
-    cursor = connection.cursor()
-    cursor.execute(
-        "INSERT INTO user_accounts (username, password_hash) VALUES (?, ?)",
-        (username, password_hash)
-    )
-    connection.commit()
-    connection.close()
+    try:
+        with connection:
+            connection.execute(
+                "INSERT INTO user_accounts (username, password_hash) VALUES (?, ?)",
+                (username, password_hash)
+            )
+    finally:
+        connection.close()
 
 # finds user id, username, hashed_pass if username found in db
 def find_user(username):
@@ -66,21 +67,19 @@ def club_clips():
     cursor = connection.cursor()
     cursor.execute("""CREATE TABLE IF NOT EXISTS club_clips (
                     id INTEGER PRIMARY KEY AUTOINCREMENT, 
-                    user_id INTEGER NOT NULL, 
-                    username VARCHAR(50) NOT NULL, 
+                    user_id INTEGER NOT NULL,  
                     url TEXT NOT NULL, 
-                    FOREIGN KEY (user_id) REFERENCES user_accounts(id), 
-                    FOREIGN KEY (username) REFERENCES user_accounts(username))""")
+                    FOREIGN KEY (user_id) REFERENCES user_accounts(id))""")
     connection.commit()
     connection.close()
 
-def create_clip(user_id, username, url):
+def create_clip(user_id, url):
     connection = get_connection()
     try:
         with connection:
             connection.execute(
-                "INSERT INTO club_clips (user_id, username, url) VALUES (?, ?, ?)",
-                (user_id, username, url)
+                "INSERT INTO club_clips (user_id, url) VALUES (?, ?)",
+                (user_id, url)
             )
     finally:
         connection.close()
@@ -97,11 +96,11 @@ def user_clips(user_id):
 def find_all_clips():
     connection = get_connection()
     cursor = connection.cursor()
-    cursor.execute("""SELECT club_clips.id, username, url, 
+    cursor.execute("""SELECT club_clips.id, url, username,
                         COUNT(votes.id) AS vote_count
                         FROM club_clips
-                        LEFT JOIN votes
-                        ON club_clips.id = votes.clip_id
+                        JOIN user_accounts ON club_clips.user_id = user_accounts.id
+                        LEFT JOIN votes ON club_clips.id = votes.clip_id
                         GROUP BY club_clips.id
                         ORDER BY vote_count DESC""")
     db_clips = cursor.fetchall()
