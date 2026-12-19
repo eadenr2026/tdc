@@ -14,6 +14,13 @@ init_db()
 club_clips()
 votes()
 
+def get_id(url):
+    return url.partition("?")[0].rstrip("/").rpartition("/")[2]
+
+def make_embed_clip(url):
+    clip_id = get_id(url)
+    return f"https://clips.twitch.tv/embed?clip={clip_id}&parent=127.0.0.1"
+
 
 # Route to TDC Home Page
 @app.route("/")
@@ -70,9 +77,14 @@ def profile():
         return redirect(url_for("login"))
 
     else:
-        clips = user_clips(session["user_id"])
         my_vote = read_user_vote(session["user_id"])
-        return render_template("profile.html", clips=clips, vote=my_vote)
+        clips = user_clips(session["user_id"])
+        clips_with_embeds = []
+        for clip in clips:
+            clip_dict = dict(clip)
+            clip_dict["embed_url"] = make_embed_clip(clip_dict["url"])
+            clips_with_embeds.append(clip_dict)
+        return render_template("profile.html", clips=clips_with_embeds, vote=my_vote)
 
 
 # Submit clips
@@ -101,16 +113,8 @@ def tha_clipboard():
 
     for clip in clips:
         clip_dict = dict(clip)
-        ttv_clip_url = clip_dict["url"]
-
-        ttv_id1 = ttv_clip_url.partition("?")[0].rstrip("/").rpartition("/")[2]
-
-        clip_dict["embed_url"] = f"https://clips.twitch.tv/embed?clip={ttv_id1}&parent=127.0.0.1"
-
+        clip_dict["embed_url"] = make_embed_clip(clip_dict["url"])
         clips_with_embeds.append(clip_dict)
-
-
-
     return render_template("clipboard.html", clips=clips_with_embeds)
 
 # vote for a clip
@@ -124,6 +128,8 @@ def vote(clip_id):
     except sqlite3.IntegrityError:
         flash("You already voted!")
     return redirect(url_for("tha_clipboard"))
+
+
 # Run App in Debug Mode
 if __name__ == "__main__":
     app.run(debug=True)

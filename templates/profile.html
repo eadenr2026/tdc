@@ -78,7 +78,11 @@
         <div class="container">
             <div class="tdc-kicker">// MY CLIPS</div>
 			{% for clip in clips %}
-				<div>{{ clip.url }}</div>
+				<div class="clip-meta">
+					<div style="text-align: center;">
+						<iframe src="{{ clip.embed_url }}" frameborder="0" allowfullscreen="true" scrolling="no" height="378" width="620"></iframe><br>
+					</div>
+				</div>
 			{% endfor %}
         </div>
     </section>
