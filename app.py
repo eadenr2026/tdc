@@ -2,7 +2,7 @@ import sqlite3
 
 from flask import Flask, render_template, request, redirect, url_for, session, flash
 from models import init_db, find_user, club_clips, create_clip, DATABASE
-from models import create_user, find_all_clips, votes, user_vote
+from models import create_user, find_all_clips, votes, user_vote, user_clips, read_user_vote
 from werkzeug.security import generate_password_hash, check_password_hash
 
 import re
@@ -13,6 +13,7 @@ app.secret_key = "temporary-dev-key-change-me"
 init_db()
 club_clips()
 votes()
+
 
 # Route to TDC Home Page
 @app.route("/")
@@ -67,9 +68,11 @@ def logout():
 def profile():
     if "user_id" not in session:
         return redirect(url_for("login"))
-    else:
-        return render_template("profile.html")
 
+    else:
+        clips = user_clips(session["user_id"])
+        my_vote = read_user_vote(session["user_id"])
+        return render_template("profile.html", clips=clips, vote=my_vote)
 
 
 # Submit clips
