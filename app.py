@@ -2,7 +2,7 @@ import sqlite3
 
 from flask import Flask, render_template, request, redirect, url_for, session, flash
 from models import init_db, find_user, club_clips, create_clip, DATABASE
-from models import create_user, find_all_clips, votes, user_vote, user_clips, read_user_vote
+from models import create_user, find_all_clips, votes, user_vote, user_clips, read_user_vote, find_clip_owner, delete_clip
 from werkzeug.security import generate_password_hash, check_password_hash
 
 import re
@@ -128,6 +128,20 @@ def vote(clip_id):
     except sqlite3.IntegrityError:
         flash("You already voted!")
     return redirect(url_for("tha_clipboard"))
+
+@app.route("/clip/<int:clip_id>/delete", methods=["POST"])
+def delete(clip_id):
+    if "user_id" not in session:
+        return redirect(url_for("profile"))
+
+    owner = find_clip_owner(clip_id)
+    asker = session["user_id"]
+    if not owner or owner["user_id"] != asker:
+        return redirect(url_for("login"))
+    else:
+        delete_clip(clip_id, session["user_id"])
+        return redirect(url_for("profile"))
+
 
 
 # Run App in Debug Mode
