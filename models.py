@@ -88,7 +88,7 @@ def create_clip(user_id, url):
 def user_clips(user_id):
     connection = get_connection()
     cursor = connection.cursor()
-    cursor.execute("""SELECT url FROM club_clips WHERE user_id = ?""", (user_id,))
+    cursor.execute("""SELECT url, id FROM club_clips WHERE user_id = ?""", (user_id,))
     user_profile_clips = cursor.fetchall()
     connection.close()
     return user_profile_clips
@@ -140,3 +140,20 @@ def read_user_vote(user_id):
     profile_vote = cursor.fetchone()
     connection.close()
     return profile_vote
+
+def delete_clip(clip_id, user_id):
+    connection = get_connection()
+    try:
+        with connection:
+            connection.execute("DELETE from votes WHERE clip_id = ?", (clip_id,))
+            connection.execute("DELETE from club_clips WHERE id = ? AND user_id = ?", (clip_id, user_id))
+    finally:
+        connection.close()
+
+def find_clip_owner(clip_id):
+    connection = get_connection()
+    cursor = connection.cursor()
+    cursor.execute("SELECT user_id FROM club_clips WHERE id = ?", (clip_id,))
+    clip_owner = cursor.fetchone()
+    connection.close()
+    return clip_owner

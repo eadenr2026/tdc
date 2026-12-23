@@ -2,7 +2,7 @@ import sqlite3
 
 from flask import Flask, render_template, request, redirect, url_for, session, flash
 from models import init_db, find_user, club_clips, create_clip, DATABASE
-from models import create_user, find_all_clips, votes, user_vote
+from models import create_user, find_all_clips, votes, user_vote, user_clips, read_user_vote, find_clip_owner, delete_clip
 from werkzeug.security import generate_password_hash, check_password_hash
 
 import re
@@ -13,6 +13,14 @@ app.secret_key = "temporary-dev-key-change-me"
 init_db()
 club_clips()
 votes()
+
+def get_id(url):
+    return url.partition("?")[0].rstrip("/").rpartition("/")[2]
+
+def make_embed_clip(url):
+    clip_id = get_id(url)
+    return f"https://clips.twitch.tv/embed?clip={clip_id}&parent=127.0.0.1"
+
 
 # Route to TDC Home Page
 @app.route("/")
@@ -67,9 +75,16 @@ def logout():
 def profile():
     if "user_id" not in session:
         return redirect(url_for("login"))
-    else:
-        return render_template("profile.html")
 
+    else:
+        my_vote = read_user_vote(session["user_id"])
+        clips = user_clips(session["user_id"])
+        clips_with_embeds = []
+        for clip in clips:
+            clip_dict = dict(clip)
+            clip_dict["embed_url"] = make_embed_clip(clip_dict["url"])
+            clips_with_embeds.append(clip_dict)
+        return render_template("profile.html", clips=clips_with_embeds, vote=my_vote)
 
 
 # Submit clips
@@ -98,16 +113,8 @@ def tha_clipboard():
 
     for clip in clips:
         clip_dict = dict(clip)
-        ttv_clip_url = clip_dict["url"]
-
-        ttv_id1 = ttv_clip_url.partition("?")[0].rstrip("/").rpartition("/")[2]
-
-        clip_dict["embed_url"] = f"https://clips.twitch.tv/embed?clip={ttv_id1}&parent=127.0.0.1"
-
+        clip_dict["embed_url"] = make_embed_clip(clip_dict["url"])
         clips_with_embeds.append(clip_dict)
-
-
-
     return render_template("clipboard.html", clips=clips_with_embeds)
 
 # vote for a clip
@@ -121,6 +128,22 @@ def vote(clip_id):
     except sqlite3.IntegrityError:
         flash("You already voted!")
     return redirect(url_for("tha_clipboard"))
+
+@app.route("/clip/<int:clip_id>/delete", methods=["POST"])
+def delete(clip_id):
+    if "user_id" not in session:
+        return redirect(url_for("profile"))
+
+    owner = find_clip_owner(clip_id)
+    asker = session["user_id"]
+    if not owner or owner["user_id"] != asker:
+        return redirect(url_for("login"))
+    else:
+        delete_clip(clip_id, session["user_id"])
+        return redirect(url_for("profile"))
+
+
+
 # Run App in Debug Mode
 if __name__ == "__main__":
     app.run(debug=True)
