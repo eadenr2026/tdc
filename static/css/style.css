@@ -252,12 +252,7 @@
 			justify-content: center;
 		}
 
-		.tdc-clip-thumb::after {
-			content: "▶";
-			color: var(--tdc-text);
-			opacity: 0.55;
-			font-size: 1.6rem;
-		}
+
 
 		.tdc-clip-body { padding: 1rem 1.2rem; }
 		.tdc-clip-body h3 { font-size: 1.05rem; margin-bottom: 0.2rem; }
