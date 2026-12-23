@@ -25,7 +25,14 @@ def make_embed_clip(url):
 # Route to TDC Home Page
 @app.route("/")
 def home():
-    return render_template("index.html")
+    clips = find_all_clips()
+    clips_with_embeds = []
+
+    for clip in clips:
+        clip_dict = dict(clip)
+        clip_dict["embed_url"] = make_embed_clip(clip_dict["url"])
+        clips_with_embeds.append(clip_dict)
+    return render_template("index.html", clips=clips_with_embeds[:3])
 
 # Route to About us Page
 @app.route("/about_us", methods=["GET"])
@@ -78,13 +85,19 @@ def profile():
 
     else:
         my_vote = read_user_vote(session["user_id"])
+        owner_vote = None
+        if my_vote is not None:
+            owner_vote = make_embed_clip(my_vote["url"])
+
         clips = user_clips(session["user_id"])
         clips_with_embeds = []
+
         for clip in clips:
             clip_dict = dict(clip)
             clip_dict["embed_url"] = make_embed_clip(clip_dict["url"])
             clips_with_embeds.append(clip_dict)
-        return render_template("profile.html", clips=clips_with_embeds, vote=my_vote)
+
+        return render_template("profile.html", clips=clips_with_embeds, owner_vote=owner_vote)
 
 
 # Submit clips
@@ -140,6 +153,7 @@ def delete(clip_id):
         return redirect(url_for("login"))
     else:
         delete_clip(clip_id, session["user_id"])
+        flash("Clip successfully deleted!")
         return redirect(url_for("profile"))
 
 
